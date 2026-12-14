@@ -1,0 +1,47 @@
+name: sync-upstream
+
+# 自动跟进上游 NextAgentX/qoder-trae-workbuddy-switch 的 main。
+# 每天北京时间 08:00（UTC 00:00）同步一次；也可手动触发。
+# fast-forward only：上游有新提交就并入本 fork 的 main；无变化则静默退出。
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/NextAgentX/qoder-trae-workbuddy-switch.git
+          git fetch upstream main --no-tags
+
+      - name: Merge upstream (fast-forward)
+        id: merge
+        run: |
+          BEFORE=$(git rev-parse HEAD)
+          UPSTREAM=$(git rev-parse upstream/main)
+          echo "before=$BEFORE upstream=$UPSTREAM"
+          if [ "$BEFORE" = "$UPSTREAM" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "已是最新，无需同步"
+          elif git merge-base --is-ancestor HEAD upstream/main; then
+            git merge --ff-only upstream/main
+            git push origin main
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "已快进同步到 $UPSTREAM"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::fork 有独立提交，无法快进，跳过自动同步"
+          fi
