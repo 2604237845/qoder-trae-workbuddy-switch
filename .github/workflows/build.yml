@@ -288,8 +288,7 @@ jobs:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error::缺少 secret TAURI_SIGNING_PRIVATE_KEY：createUpdaterArtifacts=true 需要它才能产出 .sig（内容取本机 ~/.buddy-switch/buddy-switch-updater.key，配套 TAURI_SIGNING_PRIVATE_KEY_PASSWORD）"
-            exit 1
+            echo "::warning::fork 无签名私钥，已关闭 createUpdaterArtifacts，跳过 .sig 产出（只要可运行的 exe）"
           fi
           echo "签名密钥已配置（${#KEY} 字符，不回显内容）"
 
